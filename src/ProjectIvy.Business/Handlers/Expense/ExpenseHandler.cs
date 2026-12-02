@@ -394,6 +394,8 @@ public class ExpenseHandler : Handler<ExpenseHandler>, IExpenseHandler
         try
         {
             using var context = GetMainContext();
+            context.Database.SetCommandTimeout(TimeSpan.FromMinutes(2));
+
             return await context.Expenses.WhereUser(UserId)
                                    .IncludeAll()
                                    .IncludeTransactions(UserId)
