@@ -20,6 +20,6 @@ public class ExpenseFilterTests
 
         Assert.Contains("OPENJSON", sql);
         Assert.Contains("[ExternalId]", sql);
-        Assert.Single(sql.Split('\n').Where(line => line.StartsWith("DECLARE ", StringComparison.Ordinal)));
+        Assert.Single(sql.Split('\n'), line => line.StartsWith("DECLARE ", StringComparison.Ordinal));
     }
 }
