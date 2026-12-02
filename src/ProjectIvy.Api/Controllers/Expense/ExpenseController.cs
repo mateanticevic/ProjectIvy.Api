@@ -33,6 +33,15 @@ public class ExpenseController : BaseController<ExpenseController>
     public async Task<PagedView<View.Expense>> Get(ExpenseGetBinding binding)
         => await _expenseHandler.Get(binding);
 
+    [HttpPost("Search")]
+    public async Task<ActionResult<PagedView<View.Expense>>> Search([FromBody] ExpenseGetBinding binding)
+    {
+        if (!ModelState.IsValid || binding == null)
+            return BadRequest(ModelState);
+
+        return await _expenseHandler.Get(binding);
+    }
+
     [HttpGet("Count")]
     public async Task<int> GetCount([FromQuery] ExpenseGetBinding binding)
         => await _expenseHandler.Count(binding);
