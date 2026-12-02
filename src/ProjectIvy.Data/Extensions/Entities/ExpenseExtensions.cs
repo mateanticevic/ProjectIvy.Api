@@ -67,7 +67,7 @@ public static class ExpenseExtensions
         IEnumerable<ExpenseType> expenseTypes = null;
         IEnumerable<int> childTypeIds = null;
         IEnumerable<int> excludedChildTypeIds = null;
-        if (typeIds?.Any() != false || excludedTypeIds?.Any() != false)
+        if (typeIds?.Any() == true || excludedTypeIds?.Any() == true)
         {
             expenseTypes = context.ExpenseTypes.GetAll().ToList();
 
@@ -76,6 +76,17 @@ public static class ExpenseExtensions
 
             if (excludedTypeIds?.Any() == true)
                 excludedChildTypeIds = expenseTypes.ToChildTypeIds(excludedTypeIds);
+        }
+
+        var externalIds = b.ExternalId?.ToArray();
+        if (externalIds is { Length: >= 1000 })
+        {
+            // Leave room for other filters under SQL Server's 2,100-parameter limit.
+            query = query.Where(x => EF.Parameter(externalIds).Contains(x.ExternalId));
+        }
+        else if (externalIds != null)
+        {
+            query = query.Where(x => externalIds.Contains(x.ExternalId));
         }
 
         var days = b.Day?.Select(x => (int)x).ToList();
@@ -97,7 +108,6 @@ public static class ExpenseExtensions
                     .WhereIf(b.NeedsReview.HasValue, x => !(b.NeedsReview.Value ^ x.NeedsReview))
                     .WhereIf(!string.IsNullOrWhiteSpace(b.Description), x => x.Comment.Contains(b.Description))
                     .WhereIf(b.AmountFrom.HasValue, x => x.Amount >= b.AmountFrom)
-                    .WhereIf(b.ExternalId != null, x => b.ExternalId.Contains(x.ExternalId))
                     .WhereIf(b.ExcludeId != null, x => !b.ExcludeId.Contains(x.ValueId))
                     .WhereIf(b.AmountTo.HasValue, x => x.Amount <= b.AmountTo)
                     .WhereIf(!string.IsNullOrEmpty(b.Search), x => x.Comment.ToLower().Contains(b.Search.ToLower()));

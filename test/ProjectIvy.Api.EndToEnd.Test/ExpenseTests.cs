@@ -654,6 +654,28 @@ public sealed class ExpenseTests(SqlServerFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task SearchAcceptsMoreExternalIdsThanSqlServerAllowsParameters()
+    {
+        var binding = Binding();
+        binding.ExternalId = "external-match";
+        var id = await CreateAsync(binding);
+        binding.ExternalId = "external-other";
+        await CreateAsync(binding);
+
+        var externalIds = Enumerable.Range(0, 2200).Select(i => $"external-{i}").Append("external-match");
+        using var response = await _client.PostAsJsonAsync("/expense/search", new ExpenseGetBinding
+        {
+            ExternalId = externalIds,
+            PageSize = 1
+        });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var result = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(1, result.GetProperty("count").GetInt32());
+        Assert.Equal(id, Assert.Single(result.GetProperty("items").EnumerateArray()).GetProperty("id").GetString());
+    }
+
+    [Fact]
     public async Task PostInvalidatesCachedCollection()
     {
         Assert.Equal(0, (await GetAsync()).GetProperty("count").GetInt32());
