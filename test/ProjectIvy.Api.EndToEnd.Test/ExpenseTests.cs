@@ -471,6 +471,47 @@ public sealed class ExpenseTests(SqlServerFixture fixture) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
     }
 
+    [Fact]
+    public async Task LinkingTransactionPairPersistsBothDirectionsAndReturnsPublicIds()
+    {
+        var account = await SeedImportAccountAsync();
+        var day = new DateTime(2026, 2, 12);
+        var debit = new Transaction { AccountId = account.Id, Created = day, Amount = -12m };
+        var credit = new Transaction { AccountId = account.Id, Created = day, Amount = 12m };
+        var unlinked = new Transaction { AccountId = account.Id, Created = day, Amount = 5m };
+        using (var db = _session.OpenDatabase())
+        {
+            db.Transactions.AddRange(debit, credit, unlinked);
+            await db.SaveChangesAsync();
+        }
+
+        using var link = await _client.PutAsync($"/transaction/{debit.ValueId}/link/{credit.ValueId}", null);
+        Assert.Equal(HttpStatusCode.NoContent, link.StatusCode);
+
+        using var retry = await _client.PutAsync($"/transaction/{credit.ValueId}/link/{debit.ValueId}", null);
+        Assert.Equal(HttpStatusCode.NoContent, retry.StatusCode);
+
+        using var conflict = await _client.PutAsync($"/transaction/{debit.ValueId}/link/{unlinked.ValueId}", null);
+        Assert.Equal(HttpStatusCode.Conflict, conflict.StatusCode);
+
+        using (var db = _session.OpenDatabase())
+        {
+            var links = await db.Transactions.ToDictionaryAsync(x => x.Id, x => x.LinkedTransactionId);
+            Assert.Equal(credit.Id, links[debit.Id]);
+            Assert.Equal(debit.Id, links[credit.Id]);
+            Assert.Null(links[unlinked.Id]);
+        }
+
+        foreach (var url in new[] { "/transaction", $"/account/{account.ValueId}/transaction" })
+        {
+            var page = await _client.GetFromJsonAsync<JsonElement>(url);
+            var items = page.GetProperty("items").EnumerateArray()
+                .ToDictionary(x => x.GetProperty("id").GetString()!);
+            Assert.Equal(credit.ValueId, items[debit.ValueId].GetProperty("linkedTransactionId").GetString());
+            Assert.Equal(debit.ValueId, items[credit.ValueId].GetProperty("linkedTransactionId").GetString());
+        }
+    }
+
     private async Task<Account> SeedImportAccountAsync(decimal discountPercentage = 0m)
     {
         using var db = _session.OpenDatabase();

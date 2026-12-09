@@ -227,6 +227,12 @@ public class MainContext : DbContext
                     .HasConversion<Guid>()
                     .HasColumnType("uniqueidentifier");
 
+        modelBuilder.Entity<Transaction>()
+                    .HasOne(x => x.LinkedTransaction)
+                    .WithMany()
+                    .HasForeignKey(x => x.LinkedTransactionId)
+                    .OnDelete(DeleteBehavior.NoAction);
+
         modelBuilder.Entity<Trip>()
                     .HasMany(p => p.Cities)
                     .WithMany(p => p.Trips)

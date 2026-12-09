@@ -82,7 +82,8 @@ public class IncomeHandler : Handler<IncomeHandler>, IIncomeHandler
                                  .Select(x => new
                                  {
                                      IncomeId = x.Income.ValueId,
-                                     Transaction = new ProjectIvy.Model.View.Account.Transaction(x.Transaction)
+                                     Transaction = new ProjectIvy.Model.View.Account.Transaction(x.Transaction,
+                                         x.Transaction.LinkedTransaction != null ? x.Transaction.LinkedTransaction.ValueId : null)
                                  })
                                  .ToListAsync();
 

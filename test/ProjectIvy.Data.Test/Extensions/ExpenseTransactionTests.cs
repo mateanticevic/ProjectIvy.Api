@@ -12,8 +12,8 @@ public class ExpenseTransactionTests
     {
         using var db = new MainContext("Server=localhost;Database=ModelOnly;Integrated Security=true");
         var expense = new Expense { Id = 1, UserId = 2 };
-        var first = new Transaction { Id = 3 };
-        var second = new Transaction { Id = 4 };
+        var first = new Transaction { Id = 3, LinkedTransactionId = 4 };
+        var second = new Transaction { Id = 4, LinkedTransactionId = 3 };
 
         db.ExpenseTransactions.AddRange(
             new ExpenseTransaction { Expense = expense, Transaction = first },
@@ -28,6 +28,7 @@ public class ExpenseTransactionTests
 
         var view = new Model.View.Expense.Expense(expense);
         Assert.Equal(new[] { first.ValueId, second.ValueId }, view.Transactions.Select(x => x.Id));
+        Assert.Equal(new[] { second.ValueId, first.ValueId }, view.Transactions.Select(x => x.LinkedTransactionId));
         Assert.Empty(new Model.View.Expense.Expense(new Expense()).Transactions);
     }
 
@@ -48,5 +49,6 @@ public class ExpenseTransactionTests
         Assert.Contains("[Finance].[Transaction]", sql);
         Assert.Contains("[Finance].[Account]", sql);
         Assert.Contains("[ValueId]", sql);
+        Assert.Contains("[LinkedTransactionId]", sql);
     }
 }

@@ -29,7 +29,8 @@ public static class ExpenseExtensions
     public static IQueryable<Expense> IncludeTransactions(this IQueryable<Expense> query, int userId)
     {
         return query.Include(x => x.ExpenseTransactions.Where(link => link.Transaction.Account.UserId == userId))
-                    .ThenInclude(link => link.Transaction);
+                    .ThenInclude(link => link.Transaction)
+                    .ThenInclude(transaction => transaction.LinkedTransaction);
     }
 
     public static IQueryable<Expense> WhereUnlinked(this IQueryable<Expense> query, int currencyId, DateTime from, DateTime to)

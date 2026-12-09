@@ -27,7 +27,8 @@ public class Expense
         PaymentType = x.PaymentType.ConvertTo(y => new PaymentType.PaymentType(y));
         Poi = x.Poi.ConvertTo(y => new Poi.Poi(y));
         Timestamp = x.Created;
-        Transactions = x.ExpenseTransactions.Select(y => new Account.Transaction(y.Transaction)).ToList();
+        Transactions = x.ExpenseTransactions.Select(y => new Account.Transaction(y.Transaction,
+            y.Transaction.LinkedTransaction?.ValueId)).ToList();
         Vendor = x.Vendor.ConvertTo(y => new Vendor.Vendor(y));
     }
 

@@ -20,4 +20,11 @@ public class TransactionController : BaseController<TransactionController>
     [HttpGet]
     public Task<PagedView<TransactionWithAccount>> Get([FromQuery] FilteredPagedBinding binding)
         => _accountHandler.GetTransactions(binding);
+
+    [HttpPut("{transactionId}/link/{linkedTransactionId}")]
+    public async Task<IActionResult> Link(string transactionId, string linkedTransactionId)
+    {
+        await _accountHandler.LinkTransaction(transactionId, linkedTransactionId);
+        return NoContent();
+    }
 }

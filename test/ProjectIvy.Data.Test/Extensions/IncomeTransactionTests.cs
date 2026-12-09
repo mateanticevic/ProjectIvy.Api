@@ -39,7 +39,8 @@ public class IncomeTransactionTests
                     .Select(x => new
                     {
                         IncomeId = x.Income.ValueId,
-                        Transaction = new Model.View.Account.Transaction(x.Transaction)
+                        Transaction = new Model.View.Account.Transaction(x.Transaction,
+                            x.Transaction.LinkedTransaction != null ? x.Transaction.LinkedTransaction.ValueId : null)
                     })
                     .ToQueryString();
 
@@ -47,5 +48,7 @@ public class IncomeTransactionTests
         Assert.Contains("[Finance].[Income]", sql);
         Assert.Contains("[Finance].[Transaction]", sql);
         Assert.Contains("[Finance].[Account]", sql);
+        Assert.Contains("LEFT JOIN [Finance].[Transaction]", sql);
+        Assert.Contains("[LinkedTransactionId]", sql);
     }
 }
