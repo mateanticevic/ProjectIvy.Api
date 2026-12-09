@@ -19,7 +19,7 @@ public interface IAccountHandler
 
     Task<View.AccountOverview> GetOverview(string accountValueId);
 
-    Task<PagedView<View.TransactionWithAccount>> GetTransactions(FilteredPagedBinding binding);
+    Task<PagedView<View.TransactionWithAccount>> GetTransactions(TransactionGetBinding binding);
 
     Task<PagedView<View.Transaction>> GetTransactions(string accountValueId, FilteredPagedBinding b);
 

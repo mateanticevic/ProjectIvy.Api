@@ -177,13 +177,13 @@ public class AccountHandler : Handler<AccountHandler>, IAccountHandler
         };
     }
 
-    public async Task<PagedView<View.TransactionWithAccount>> GetTransactions(FilteredPagedBinding binding)
+    public async Task<PagedView<View.TransactionWithAccount>> GetTransactions(TransactionGetBinding binding)
     {
         using var context = GetMainContext();
 
         var page = await context.Accounts.WhereUser(UserId)
                                      .SelectMany(account => account.Transactions)
-                                     .WhereCreatedInclusive(binding)
+                                     .Where(binding)
                                      .OrderBy(binding.OrderAscending, x => x.Created)
                                      .ThenBy(x => x.Id)
                                      .Include(x => x.Account)

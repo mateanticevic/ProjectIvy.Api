@@ -2,7 +2,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using ProjectIvy.Business.Handlers.Account;
-using ProjectIvy.Model.Binding;
+using ProjectIvy.Model.Binding.Transaction;
 using ProjectIvy.Model.View;
 using ProjectIvy.Model.View.Account;
 
@@ -18,7 +18,7 @@ public class TransactionController : BaseController<TransactionController>
     }
 
     [HttpGet]
-    public Task<PagedView<TransactionWithAccount>> Get([FromQuery] FilteredPagedBinding binding)
+    public Task<PagedView<TransactionWithAccount>> Get([FromQuery] TransactionGetBinding binding)
         => _accountHandler.GetTransactions(binding);
 
     [HttpPut("{transactionId}/link/{linkedTransactionId}")]
