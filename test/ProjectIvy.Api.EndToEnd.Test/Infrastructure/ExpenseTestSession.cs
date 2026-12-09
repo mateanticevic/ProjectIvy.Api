@@ -52,6 +52,10 @@ public sealed class ExpenseTestSession : IAsyncDisposable
                     IF COL_LENGTH('[Finance].[Transaction]', 'ValueId') IS NULL
                         ALTER TABLE [Finance].[Transaction] ADD [ValueId] uniqueidentifier NOT NULL DEFAULT NEWID();
 
+                    IF COL_LENGTH('[Finance].[Transaction]', 'LinkedTransactionId') IS NULL
+                        ALTER TABLE [Finance].[Transaction] ADD [LinkedTransactionId] int NULL
+                            CONSTRAINT [FK_Transaction_LinkedTransaction] REFERENCES [Finance].[Transaction] ([Id]);
+
                     IF COL_LENGTH('[Finance].[Income]', 'ValueId') IS NULL
                         ALTER TABLE [Finance].[Income] ADD [ValueId] nvarchar(50) NULL;
 

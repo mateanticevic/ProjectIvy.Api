@@ -43,7 +43,7 @@ public class ToDoHandler : Handler<ToDoHandler>, IToDoHandler
             DueDate = binding.DueDate,
             IsCompleted = false,
             Created = DateTime.UtcNow,
-            ValueId = binding.Name.ToValueId(),
+            ValueId = Guid.NewGuid().ToString(),
             UserId = UserId,
             EstimatedPrice = binding.EstimatedPrice,
             CurrencyId = currencyId

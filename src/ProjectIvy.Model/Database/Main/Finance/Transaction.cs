@@ -23,6 +23,10 @@ public class Transaction : IHasCreated, IHasValueId
     [Key]
     public int Id { get; set; }
 
+    public Transaction LinkedTransaction { get; set; }
+
+    public int? LinkedTransactionId { get; set; }
+
     public string Type { get; set; }
 
     public string ValueId { get; set; } = Guid.NewGuid().ToString();

@@ -188,6 +188,7 @@ public class AccountHandler : Handler<AccountHandler>, IAccountHandler
                                      .ThenBy(x => x.Id)
                                      .Include(x => x.Account)
                                      .ThenInclude(x => x.Currency)
+                                     .Include(x => x.LinkedTransaction)
                                      .AsNoTracking()
                                      .ToPagedViewAsync(binding);
 
@@ -204,8 +205,41 @@ public class AccountHandler : Handler<AccountHandler>, IAccountHandler
 
         return await context.Transactions.Where(x => x.AccountId == accountId)
                                          .OrderByDescending(x => x.Created)
-                                         .Select(x => new View.Transaction(x))
+                                         .Select(x => new View.Transaction(x, x.LinkedTransaction != null ? x.LinkedTransaction.ValueId : null))
                                          .ToPagedViewAsync(b);
+    }
+
+    public async Task LinkTransaction(string transactionId, string linkedTransactionId)
+    {
+        if (!Guid.TryParse(transactionId, out var firstValueId) || !Guid.TryParse(linkedTransactionId, out var secondValueId))
+            throw new InvalidRequestException("Transaction IDs must be GUIDs.");
+
+        if (firstValueId == secondValueId)
+            throw new InvalidRequestException("A transaction cannot link to itself.");
+
+        using var context = GetMainContext();
+        using var link = await context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        var firstId = firstValueId.ToString();
+        var secondId = secondValueId.ToString();
+        var pair = await context.Transactions
+            .Where(x => x.Account.UserId == UserId && (x.ValueId == firstId || x.ValueId == secondId))
+            .OrderBy(x => x.Id)
+            .ToListAsync();
+
+        if (pair.Count != 2)
+            throw new ResourceNotFoundException();
+
+        var first = pair[0];
+        var second = pair[1];
+        if ((first.LinkedTransactionId is not null && first.LinkedTransactionId != second.Id)
+            || (second.LinkedTransactionId is not null && second.LinkedTransactionId != first.Id))
+            throw new ResourceExistsException("Transaction link");
+
+        first.LinkedTransactionId = second.Id;
+        second.LinkedTransactionId = first.Id;
+        await context.SaveChangesAsync();
+        await link.CommitAsync();
+        ClearCache();
     }
 
     public async Task<View.TransactionLinkResult> LinkTransactions(string accountValueId)
