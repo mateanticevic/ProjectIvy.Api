@@ -92,12 +92,26 @@ public class FlightHandler : Handler<FlightHandler>, IFlightHandler
         await context.SaveChangesAsync();
     }
 
-    public async Task<PagedView<Views.Flight.Flight>> Get(FlightGetBinding binding)
+    public async Task<PagedView<Views.Flight.Flight>> Get(FlightGetOrderedBinding binding)
     {
         using var context = GetMainContext();
         var flights = await GetFilteredFlights(context, binding);
 
-        return await flights.OrderByDescending(x => x.DateOfArrivalLocal)
+        if (binding.OrderBy == FlightSort.Distance)
+        {
+            var items = await flights.AsNoTracking()
+                                     .Select(x => new Views.Flight.Flight(x))
+                                     .ToListAsync();
+
+            return items.AsQueryable()
+                        .OrderBy(binding.OrderAscending, x => x.DistanceInKm)
+                        .ThenByDescending(x => x.DepartureLocal)
+                        .ThenBy(x => x.Id, StringComparer.Ordinal)
+                        .ToPagedView(binding, items.Count);
+        }
+
+        return await flights.OrderBy(binding.OrderAscending, x => x.DateOfDepartureLocal)
+                            .ThenBy(x => x.Id)
                             .Select(x => new Views.Flight.Flight(x))
                             .ToPagedViewAsync(binding);
     }

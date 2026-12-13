@@ -17,7 +17,7 @@ public interface IFlightHandler
 
     Task Create(FlightBinding binding);
 
-    Task<PagedView<Views.Flight.Flight>> Get(FlightGetBinding binding);
+    Task<PagedView<Views.Flight.Flight>> Get(FlightGetOrderedBinding binding);
 
     Task<IEnumerable<KeyValuePair<int, int>>> GetDistanceByYear();
 

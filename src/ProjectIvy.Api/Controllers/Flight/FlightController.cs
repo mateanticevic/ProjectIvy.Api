@@ -20,7 +20,7 @@ public class FlightController : BaseController<FlightController>
     }
 
     [HttpGet]
-    public async Task<PagedView<Model.View.Flight.Flight>> Get([FromQuery] FlightGetBinding binding) => await _flightHandler.Get(binding);
+    public async Task<PagedView<Model.View.Flight.Flight>> Get([FromQuery] FlightGetOrderedBinding binding) => await _flightHandler.Get(binding);
 
     [HttpGet("stats")]
     public async Task<Model.View.Flight.FlightStats> GetStats([FromQuery] FlightGetBinding binding)
