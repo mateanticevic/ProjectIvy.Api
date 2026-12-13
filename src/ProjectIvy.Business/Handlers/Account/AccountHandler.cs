@@ -181,7 +181,8 @@ public class AccountHandler : Handler<AccountHandler>, IAccountHandler
     {
         using var context = GetMainContext();
 
-        var page = await context.Accounts.WhereUser(UserId)
+        var expenseLinks = context.ExpenseLinksForUser(UserId);
+        return await context.Accounts.WhereUser(UserId)
                                      .SelectMany(account => account.Transactions)
                                      .Where(binding)
                                      .OrderBy(binding.OrderAscending, x => x.Created)
@@ -190,11 +191,10 @@ public class AccountHandler : Handler<AccountHandler>, IAccountHandler
                                      .ThenInclude(x => x.Currency)
                                      .Include(x => x.LinkedTransaction)
                                      .AsNoTracking()
+                                     .Select(x => new View.TransactionWithAccount(x,
+                                         expenseLinks.Where(link => link.TransactionId == x.Id)
+                                                     .Select(link => link.Expense.ValueId).FirstOrDefault()))
                                      .ToPagedViewAsync(binding);
-
-        return new PagedView<View.TransactionWithAccount>(
-            page.Items.Select(x => new View.TransactionWithAccount(x)).ToList(),
-            page.Count);
     }
 
     public async Task<PagedView<View.Transaction>> GetTransactions(string accountValueId, FilteredPagedBinding b)
@@ -203,9 +203,13 @@ public class AccountHandler : Handler<AccountHandler>, IAccountHandler
         int accountId = (await context.Accounts.WhereUser(UserId)
                                         .GetIdAsync(accountValueId)).Value;
 
+        var expenseLinks = context.ExpenseLinksForUser(UserId);
         return await context.Transactions.Where(x => x.AccountId == accountId)
                                          .OrderByDescending(x => x.Created)
-                                         .Select(x => new View.Transaction(x, x.LinkedTransaction != null ? x.LinkedTransaction.ValueId : null))
+                                         .Select(x => new View.Transaction(x,
+                                             x.LinkedTransaction != null ? x.LinkedTransaction.ValueId : null,
+                                             expenseLinks.Where(link => link.TransactionId == x.Id)
+                                                         .Select(link => link.Expense.ValueId).FirstOrDefault()))
                                          .ToPagedViewAsync(b);
     }
 

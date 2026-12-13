@@ -75,6 +75,7 @@ public class IncomeHandler : Handler<IncomeHandler>, IIncomeHandler
         if (incomeIds.Count == 0)
             return result;
 
+        var expenseLinks = context.ExpenseLinksForUser(UserId);
         var links = await context.IncomeTransactions
                                  .Where(x => x.IncomeId != null && x.TransactionId != null)
                                  .Where(x => x.Income.UserId == UserId && incomeIds.Contains(x.Income.ValueId))
@@ -83,7 +84,9 @@ public class IncomeHandler : Handler<IncomeHandler>, IIncomeHandler
                                  {
                                      IncomeId = x.Income.ValueId,
                                      Transaction = new ProjectIvy.Model.View.Account.Transaction(x.Transaction,
-                                         x.Transaction.LinkedTransaction != null ? x.Transaction.LinkedTransaction.ValueId : null)
+                                         x.Transaction.LinkedTransaction != null ? x.Transaction.LinkedTransaction.ValueId : null,
+                                         expenseLinks.Where(link => link.TransactionId == x.TransactionId)
+                                                     .Select(link => link.Expense.ValueId).FirstOrDefault())
                                  })
                                  .ToListAsync();
 

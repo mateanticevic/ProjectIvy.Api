@@ -485,6 +485,10 @@ public sealed class ExpenseTests(SqlServerFixture fixture) : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
+        var binding = Binding();
+        binding.TransactionIds = [debit.ValueId];
+        var expenseId = await CreateAsync(binding);
+
         using var link = await _client.PutAsync($"/transaction/{debit.ValueId}/link/{credit.ValueId}", null);
         Assert.Equal(HttpStatusCode.NoContent, link.StatusCode);
 
@@ -507,6 +511,8 @@ public sealed class ExpenseTests(SqlServerFixture fixture) : IAsyncLifetime
             var page = await _client.GetFromJsonAsync<JsonElement>(url);
             var items = page.GetProperty("items").EnumerateArray()
                 .ToDictionary(x => x.GetProperty("id").GetString()!);
+            Assert.Equal(expenseId, items[debit.ValueId].GetProperty("linkedExpenseId").GetString());
+            Assert.False(items[credit.ValueId].TryGetProperty("linkedExpenseId", out _));
             Assert.Equal(credit.ValueId, items[debit.ValueId].GetProperty("linkedTransactionId").GetString());
             Assert.Equal(debit.ValueId, items[credit.ValueId].GetProperty("linkedTransactionId").GetString());
         }

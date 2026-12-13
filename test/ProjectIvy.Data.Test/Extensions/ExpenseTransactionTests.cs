@@ -11,7 +11,7 @@ public class ExpenseTransactionTests
     public void ExpenseProjectsMultipleTransactionsFromTwoColumnLinks()
     {
         using var db = new MainContext("Server=localhost;Database=ModelOnly;Integrated Security=true");
-        var expense = new Expense { Id = 1, UserId = 2 };
+        var expense = new Expense { Id = 1, UserId = 2, ValueId = "expense-1" };
         var first = new Transaction { Id = 3, LinkedTransactionId = 4 };
         var second = new Transaction { Id = 4, LinkedTransactionId = 3 };
 
@@ -29,6 +29,7 @@ public class ExpenseTransactionTests
         var view = new Model.View.Expense.Expense(expense);
         Assert.Equal(new[] { first.ValueId, second.ValueId }, view.Transactions.Select(x => x.Id));
         Assert.Equal(new[] { second.ValueId, first.ValueId }, view.Transactions.Select(x => x.LinkedTransactionId));
+        Assert.All(view.Transactions, x => Assert.Equal(expense.ValueId, x.LinkedExpenseId));
         Assert.Empty(new Model.View.Expense.Expense(new Expense()).Transactions);
     }
 

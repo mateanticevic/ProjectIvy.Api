@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using ProjectIvy.Data.DbContexts;
+using ProjectIvy.Data.Extensions.Entities;
 using ProjectIvy.Model.Database.Main.Finance;
 
 namespace ProjectIvy.Data.Test.Extensions;
@@ -32,6 +33,7 @@ public class IncomeTransactionTests
         using var db = new MainContext("Server=localhost;Database=ModelOnly;Integrated Security=true");
         var incomeIds = new[] { "2026-11-03-1" };
 
+        var expenseLinks = db.ExpenseLinksForUser(1);
         var sql = db.IncomeTransactions
                     .Where(x => x.IncomeId != null && x.TransactionId != null)
                     .Where(x => x.Income.UserId == 1 && incomeIds.Contains(x.Income.ValueId))
@@ -40,10 +42,14 @@ public class IncomeTransactionTests
                     {
                         IncomeId = x.Income.ValueId,
                         Transaction = new Model.View.Account.Transaction(x.Transaction,
-                            x.Transaction.LinkedTransaction != null ? x.Transaction.LinkedTransaction.ValueId : null)
+                            x.Transaction.LinkedTransaction != null ? x.Transaction.LinkedTransaction.ValueId : null,
+                            expenseLinks.Where(link => link.TransactionId == x.TransactionId)
+                                        .Select(link => link.Expense.ValueId).FirstOrDefault())
                     })
                     .ToQueryString();
 
+        Assert.Contains("[Finance].[ExpenseTransaction]", sql);
+        Assert.Contains("[Finance].[Expense]", sql);
         Assert.Contains("[Finance].[IncomeTransaction]", sql);
         Assert.Contains("[Finance].[Income]", sql);
         Assert.Contains("[Finance].[Transaction]", sql);

@@ -28,7 +28,7 @@ public class Expense
         Poi = x.Poi.ConvertTo(y => new Poi.Poi(y));
         Timestamp = x.Created;
         Transactions = x.ExpenseTransactions.Select(y => new Account.Transaction(y.Transaction,
-            y.Transaction.LinkedTransaction?.ValueId)).ToList();
+            y.Transaction.LinkedTransaction?.ValueId, x.ValueId)).ToList();
         Vendor = x.Vendor.ConvertTo(y => new Vendor.Vendor(y));
     }
 
