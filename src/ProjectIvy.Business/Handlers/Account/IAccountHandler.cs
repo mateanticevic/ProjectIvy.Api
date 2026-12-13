@@ -1,5 +1,4 @@
 ﻿using System.Threading.Tasks;
-using ProjectIvy.Model.Binding;
 using ProjectIvy.Model.Binding.Account;
 using ProjectIvy.Model.Binding.Transaction;
 using ProjectIvy.Model.View;
@@ -21,7 +20,7 @@ public interface IAccountHandler
 
     Task<PagedView<View.TransactionWithAccount>> GetTransactions(TransactionGetBinding binding);
 
-    Task<PagedView<View.Transaction>> GetTransactions(string accountValueId, FilteredPagedBinding b);
+    Task<PagedView<View.Transaction>> GetTransactions(string accountValueId, TransactionGetBinding binding);
 
     Task LinkTransaction(string transactionId, string linkedTransactionId);
 

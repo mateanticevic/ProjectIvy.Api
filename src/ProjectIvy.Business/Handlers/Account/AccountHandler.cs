@@ -12,7 +12,6 @@ using ProjectIvy.Business.MapExtensions;
 using ProjectIvy.Data.DbContexts;
 using ProjectIvy.Data.Extensions;
 using ProjectIvy.Data.Extensions.Entities;
-using ProjectIvy.Model.Binding;
 using ProjectIvy.Model.Binding.Account;
 using ProjectIvy.Model.Binding.Transaction;
 using ProjectIvy.Model.Database.Main.Finance;
@@ -197,7 +196,7 @@ public class AccountHandler : Handler<AccountHandler>, IAccountHandler
                                      .ToPagedViewAsync(binding);
     }
 
-    public async Task<PagedView<View.Transaction>> GetTransactions(string accountValueId, FilteredPagedBinding b)
+    public async Task<PagedView<View.Transaction>> GetTransactions(string accountValueId, TransactionGetBinding binding)
     {
         using var context = GetMainContext();
         int accountId = (await context.Accounts.WhereUser(UserId)
@@ -205,12 +204,14 @@ public class AccountHandler : Handler<AccountHandler>, IAccountHandler
 
         var expenseLinks = context.ExpenseLinksForUser(UserId);
         return await context.Transactions.Where(x => x.AccountId == accountId)
-                                         .OrderByDescending(x => x.Created)
+                                         .Where(binding)
+                                         .OrderBy(binding.OrderAscending, x => x.Created)
+                                         .ThenBy(x => x.Id)
                                          .Select(x => new View.Transaction(x,
                                              x.LinkedTransaction != null ? x.LinkedTransaction.ValueId : null,
                                              expenseLinks.Where(link => link.TransactionId == x.Id)
                                                          .Select(link => link.Expense.ValueId).FirstOrDefault()))
-                                         .ToPagedViewAsync(b);
+                                         .ToPagedViewAsync(binding);
     }
 
     public async Task LinkTransaction(string transactionId, string linkedTransactionId)

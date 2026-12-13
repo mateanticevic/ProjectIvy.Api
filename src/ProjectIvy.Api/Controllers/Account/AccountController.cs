@@ -6,7 +6,6 @@ using Microsoft.Extensions.Logging;
 using ProjectIvy.Business.Handlers.Account;
 using ProjectIvy.Model.Binding.Account;
 using ProjectIvy.Model.Binding.Transaction;
-using ProjectIvy.Model.Binding;
 using ProjectIvy.Model.Constants.Database;
 using ProjectIvy.Model.View;
 
@@ -32,7 +31,7 @@ public class AccountController : BaseController<AccountController>
     public async Task<IActionResult> GetOverview(string accountId) => Ok(await _accountHandler.GetOverview(accountId));
 
     [HttpGet("{accountId}/transaction")]
-    public async Task<PagedView<Model.View.Account.Transaction>> GetTransactions(string accountId, [FromQuery] FilteredPagedBinding binding)
+    public async Task<PagedView<Model.View.Account.Transaction>> GetTransactions(string accountId, [FromQuery] TransactionGetBinding binding)
         => await _accountHandler.GetTransactions(accountId, binding);
 
     [HttpPost]
