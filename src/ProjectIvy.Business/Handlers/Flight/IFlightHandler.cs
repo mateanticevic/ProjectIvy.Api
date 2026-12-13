@@ -21,5 +21,7 @@ public interface IFlightHandler
 
     Task<IEnumerable<KeyValuePair<int, int>>> GetDistanceByYear();
 
+    Task<Views.Flight.FlightStats> GetStats(FlightGetBinding binding);
+
     Task Update(string valueId, FlightBinding flight);
 }

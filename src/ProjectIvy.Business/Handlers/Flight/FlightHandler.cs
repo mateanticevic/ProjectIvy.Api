@@ -2,11 +2,13 @@
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using ProjectIvy.Business.MapExtensions;
+using ProjectIvy.Data.DbContexts;
 using ProjectIvy.Data.Extensions;
 using ProjectIvy.Data.Extensions.Entities;
 using ProjectIvy.Model.Binding.Flight;
 using ProjectIvy.Model.View;
 using Views = ProjectIvy.Model.View;
+using FlightEntity = ProjectIvy.Model.Database.Main.Transport.Flight;
 
 namespace ProjectIvy.Business.Handlers.Flight;
 
@@ -93,21 +95,11 @@ public class FlightHandler : Handler<FlightHandler>, IFlightHandler
     public async Task<PagedView<Views.Flight.Flight>> Get(FlightGetBinding binding)
     {
         using var context = GetMainContext();
-        int? destinationAirportId = binding.DestinationId is null ? null : (await context.Airports.SingleOrDefaultAsync(x => x.Iata == binding.DestinationId))?.Id;
-        int? originAirportId = binding.OriginId is null ? null : (await context.Airports.SingleOrDefaultAsync(x => x.Iata == binding.OriginId))?.Id;
+        var flights = await GetFilteredFlights(context, binding);
 
-        return await context.Flights.WhereUser(UserId)
-                              .Where(binding)
-                              .WhereIf(destinationAirportId, x => x.DestinationAirportId == destinationAirportId)
-                              .WhereIf(originAirportId, x => x.OriginAirportId == originAirportId)
-                              .Include(x => x.Airline)
-                              .Include(x => x.DestinationAirport)
-                              .ThenInclude(x => x.Poi)
-                              .Include(x => x.OriginAirport)
-                              .ThenInclude(x => x.Poi)
-                              .OrderByDescending(x => x.DateOfArrivalLocal)
-                              .Select(x => new Views.Flight.Flight(x))
-                              .ToPagedViewAsync(binding);
+        return await flights.OrderByDescending(x => x.DateOfArrivalLocal)
+                            .Select(x => new Views.Flight.Flight(x))
+                            .ToPagedViewAsync(binding);
     }
 
     public async Task<IEnumerable<KeyValuePair<int, int>>> GetDistanceByYear()
@@ -127,6 +119,25 @@ public class FlightHandler : Handler<FlightHandler>, IFlightHandler
                               .Select(g => new KeyValuePair<int, int>(g.Key, g.Sum(x => x.DistanceInKm ?? 0)));
     }
 
+    public async Task<Views.Flight.FlightStats> GetStats(FlightGetBinding binding)
+    {
+        using var context = GetMainContext();
+        var query = await GetFilteredFlights(context, binding);
+        var flights = await query.AsNoTracking().ToListAsync();
+
+        return new Views.Flight.FlightStats
+        {
+            DistanceTravelled = flights.Sum(x => (long)(new Views.Flight.Flight(x).DistanceInKm ?? 0)),
+            FlightCount = flights.Count,
+            AirportCount = flights.Select(x => x.OriginAirportId)
+                                  .Union(flights.Select(x => x.DestinationAirportId))
+                                  .Count(),
+            AirlineCount = flights.Select(x => x.AirlineId).Distinct().Count(),
+            HoursTravelled = flights.Sum(x => (decimal)(x.DateOfArrival - x.DateOfDeparture).Ticks)
+                             / TimeSpan.TicksPerHour
+        };
+    }
+
     public async Task Update(string valueId, FlightBinding flight)
     {
         using var context = GetMainContext();
@@ -136,5 +147,21 @@ public class FlightHandler : Handler<FlightHandler>, IFlightHandler
 
         context.Flights.Update(entity);
         await context.SaveChangesAsync();
+    }
+
+    private async Task<IQueryable<FlightEntity>> GetFilteredFlights(MainContext context, FlightGetBinding binding)
+    {
+        int? destinationAirportId = binding.DestinationId is null ? null : (await context.Airports.SingleOrDefaultAsync(x => x.Iata == binding.DestinationId))?.Id;
+        int? originAirportId = binding.OriginId is null ? null : (await context.Airports.SingleOrDefaultAsync(x => x.Iata == binding.OriginId))?.Id;
+
+        return context.Flights.WhereUser(UserId)
+                              .Where(binding)
+                              .WhereIf(destinationAirportId, x => x.DestinationAirportId == destinationAirportId)
+                              .WhereIf(originAirportId, x => x.OriginAirportId == originAirportId)
+                              .Include(x => x.Airline)
+                              .Include(x => x.DestinationAirport)
+                              .ThenInclude(x => x.Poi)
+                              .Include(x => x.OriginAirport)
+                              .ThenInclude(x => x.Poi);
     }
 }
