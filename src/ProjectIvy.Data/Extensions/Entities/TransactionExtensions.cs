@@ -9,7 +9,11 @@ public static class TransactionExtensions
 {
     public static IQueryable<Transaction> Where(this IQueryable<Transaction> query, TransactionGetBinding binding)
         => query.WhereCreatedInclusive(binding)
-                .WhereIf(binding.ExcludeId, x => !binding.ExcludeId.Contains(x.ValueId));
+                .WhereIf(binding.AmountGreaterThanOrEqual.HasValue, x => x.Amount >= binding.AmountGreaterThanOrEqual)
+                .WhereIf(binding.AmountLessThanOrEqual.HasValue, x => x.Amount <= binding.AmountLessThanOrEqual)
+                .WhereIf(binding.ExcludeId, x => !binding.ExcludeId.Contains(x.ValueId))
+                .WhereIf(!string.IsNullOrEmpty(binding.Search),
+                    x => x.Description != null && x.Description.ToLower().Contains(binding.Search.ToLower()));
 
     public static IQueryable<ExpenseTransaction> ExpenseLinksForUser(this MainContext context, int userId)
         => context.ExpenseTransactions.Where(link => link.Expense.UserId == userId)
