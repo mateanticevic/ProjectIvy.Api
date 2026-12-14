@@ -56,7 +56,8 @@ public class AccountHandler : Handler<AccountHandler>, IAccountHandler
             AccountId = accountId,
             Amount = binding.Amount,
             Balance = lastTransaction is not null ? (lastTransaction.Balance is null ? null : lastTransaction.Balance + binding.Amount) : 0,
-            Created = binding.Created
+            Created = binding.Created,
+            Description = binding.Description
         };
 
         await context.Transactions.AddAsync(entity);
