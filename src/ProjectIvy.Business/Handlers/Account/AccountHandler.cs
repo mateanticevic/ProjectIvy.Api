@@ -183,7 +183,7 @@ public class AccountHandler : Handler<AccountHandler>, IAccountHandler
         var expenseLinks = context.ExpenseLinksForUser(UserId);
         return await context.Accounts.WhereUser(UserId)
                                      .SelectMany(account => account.Transactions)
-                                     .Where(binding)
+                                     .Where(binding, expenseLinks)
                                      .OrderBy(binding.OrderAscending, x => x.Created)
                                      .ThenBy(x => x.Id)
                                      .Include(x => x.Account)
@@ -204,7 +204,7 @@ public class AccountHandler : Handler<AccountHandler>, IAccountHandler
 
         var expenseLinks = context.ExpenseLinksForUser(UserId);
         return await context.Transactions.Where(x => x.AccountId == accountId)
-                                         .Where(binding)
+                                         .Where(binding, expenseLinks)
                                          .OrderBy(binding.OrderAscending, x => x.Created)
                                          .ThenBy(x => x.Id)
                                          .Select(x => new View.Transaction(x,

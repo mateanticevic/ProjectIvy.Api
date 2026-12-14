@@ -10,6 +10,8 @@ public class TransactionGetBinding : FilteredPagedBinding, ISearchable
 
     public IEnumerable<string> ExcludeId { get; set; }
 
+    public bool? HasLinkedExpense { get; set; }
+
     public bool? HasLinkedTransaction { get; set; }
 
     public string Search { get; set; }

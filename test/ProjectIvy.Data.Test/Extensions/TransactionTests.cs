@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore;
+using ProjectIvy.Data.DbContexts;
 using ProjectIvy.Data.Extensions.Entities;
 using ProjectIvy.Model.Binding.Transaction;
 using ProjectIvy.Model.Database.Main.Finance;
@@ -6,6 +8,48 @@ namespace ProjectIvy.Data.Test.Extensions;
 
 public class TransactionTests
 {
+    private static readonly IQueryable<ExpenseTransaction> NoExpenseLinks = Array.Empty<ExpenseTransaction>().AsQueryable();
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void HasLinkedExpenseChecksExpenseOwnershipInSql(bool hasLinkedExpense)
+    {
+        using var db = new MainContext("Server=localhost;Database=ModelOnly;Integrated Security=true");
+        var binding = new TransactionGetBinding { HasLinkedExpense = hasLinkedExpense };
+
+        var sql = db.Transactions.Where(binding, db.ExpenseLinksForUser(2)).ToQueryString();
+
+        Assert.Contains("EXISTS", sql);
+        Assert.Contains("[Finance].[ExpenseTransaction]", sql);
+        Assert.Contains("[UserId]", sql);
+    }
+
+    [Fact]
+    public void HasLinkedExpenseFiltersIndependentlyOfLinkedTransaction()
+    {
+        var linked = new Transaction { Id = 1 };
+        var unlinked = new Transaction { Id = 2, LinkedTransactionId = 3 };
+        var transactions = new[] { linked, unlinked }.AsQueryable();
+        var links = new[]
+        {
+            new ExpenseTransaction { TransactionId = 1, ExpenseId = 10 },
+            new ExpenseTransaction { TransactionId = 1, ExpenseId = 11 }
+        }.AsQueryable();
+
+        Transaction[] Filter(bool? hasLinkedExpense, bool? hasLinkedTransaction = null)
+            => transactions.Where(new TransactionGetBinding
+            {
+                HasLinkedExpense = hasLinkedExpense,
+                HasLinkedTransaction = hasLinkedTransaction
+            }, links).ToArray();
+
+        Assert.Equal(new[] { linked, unlinked }, Filter(null));
+        Assert.Same(linked, Assert.Single(Filter(true)));
+        Assert.Same(unlinked, Assert.Single(Filter(false)));
+        Assert.Empty(Filter(true, true));
+    }
+
     [Fact]
     public void HasLinkedTransactionFiltersByLinkedTransactionIdWhenSpecified()
     {
@@ -14,7 +58,7 @@ public class TransactionTests
         var transactions = new[] { linked, unlinked }.AsQueryable();
 
         Transaction[] Filter(bool? hasLinkedTransaction)
-            => transactions.Where(new TransactionGetBinding { HasLinkedTransaction = hasLinkedTransaction }).ToArray();
+            => transactions.Where(new TransactionGetBinding { HasLinkedTransaction = hasLinkedTransaction }, NoExpenseLinks).ToArray();
 
         Assert.Equal(new[] { linked, unlinked }, Filter(null));
         Assert.Same(linked, Assert.Single(Filter(true)));
@@ -36,10 +80,10 @@ public class TransactionTests
         {
             Search = "oFFe",
             AmountLessThanOrEqual = 3m
-        });
+        }, NoExpenseLinks);
 
         Assert.Equal("Morning Coffee Shop", Assert.Single(matches).Description);
-        Assert.Equal(4, transactions.Where(new TransactionGetBinding { Search = "" }).Count());
+        Assert.Equal(4, transactions.Where(new TransactionGetBinding { Search = "" }, NoExpenseLinks).Count());
     }
 
     [Fact]
@@ -53,7 +97,7 @@ public class TransactionTests
             {
                 AmountGreaterThanOrEqual = min,
                 AmountLessThanOrEqual = max
-            }).Select(x => x.Amount).ToArray();
+            }, NoExpenseLinks).Select(x => x.Amount).ToArray();
 
         Assert.Equal(new[] { -1.25m, 0m, 2.50m }, Filter());
         Assert.Equal(new[] { 0m, 2.50m }, Filter(min: 0m));
