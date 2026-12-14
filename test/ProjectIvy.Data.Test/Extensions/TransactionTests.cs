@@ -7,6 +7,21 @@ namespace ProjectIvy.Data.Test.Extensions;
 public class TransactionTests
 {
     [Fact]
+    public void HasLinkedTransactionFiltersByLinkedTransactionIdWhenSpecified()
+    {
+        var linked = new Transaction { LinkedTransactionId = 42 };
+        var unlinked = new Transaction();
+        var transactions = new[] { linked, unlinked }.AsQueryable();
+
+        Transaction[] Filter(bool? hasLinkedTransaction)
+            => transactions.Where(new TransactionGetBinding { HasLinkedTransaction = hasLinkedTransaction }).ToArray();
+
+        Assert.Equal(new[] { linked, unlinked }, Filter(null));
+        Assert.Same(linked, Assert.Single(Filter(true)));
+        Assert.Same(unlinked, Assert.Single(Filter(false)));
+    }
+
+    [Fact]
     public void SearchMatchesDescriptionSubstringIgnoringCaseAndRespectsAmountBounds()
     {
         var transactions = new[]
