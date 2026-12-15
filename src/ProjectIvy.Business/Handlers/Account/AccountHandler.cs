@@ -177,24 +177,31 @@ public class AccountHandler : Handler<AccountHandler>, IAccountHandler
         };
     }
 
+    public async Task<View.TransactionWithAccount> GetTransaction(string valueId)
+    {
+        if (!Guid.TryParse(valueId, out var transactionId))
+            throw new InvalidRequestException("Transaction ID must be a GUID.");
+
+        using var context = GetMainContext();
+        var id = transactionId.ToString();
+        return await context.TransactionsForUser(UserId)
+                            .Where(x => x.ValueId == id)
+                            .SelectWithAccount(context.ExpenseLinksForUser(UserId))
+                            .SingleOrDefaultAsync()
+            ?? throw new ResourceNotFoundException();
+    }
+
     public async Task<PagedView<View.TransactionWithAccount>> GetTransactions(TransactionGetBinding binding)
     {
         using var context = GetMainContext();
 
         var expenseLinks = context.ExpenseLinksForUser(UserId);
-        return await context.Accounts.WhereUser(UserId)
-                                     .SelectMany(account => account.Transactions)
-                                     .Where(binding, expenseLinks)
-                                     .OrderBy(binding.OrderAscending, x => x.Created)
-                                     .ThenBy(x => x.Id)
-                                     .Include(x => x.Account)
-                                     .ThenInclude(x => x.Currency)
-                                     .Include(x => x.LinkedTransaction)
-                                     .AsNoTracking()
-                                     .Select(x => new View.TransactionWithAccount(x,
-                                         expenseLinks.Where(link => link.TransactionId == x.Id)
-                                                     .Select(link => link.Expense.ValueId).FirstOrDefault()))
-                                     .ToPagedViewAsync(binding);
+        return await context.TransactionsForUser(UserId)
+                            .Where(binding, expenseLinks)
+                            .OrderBy(binding.OrderAscending, x => x.Created)
+                            .ThenBy(x => x.Id)
+                            .SelectWithAccount(expenseLinks)
+                            .ToPagedViewAsync(binding);
     }
 
     public async Task<PagedView<View.Transaction>> GetTransactions(string accountValueId, TransactionGetBinding binding)

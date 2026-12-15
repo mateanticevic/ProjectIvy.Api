@@ -10,6 +10,22 @@ public class TransactionTests
 {
     private static readonly IQueryable<ExpenseTransaction> NoExpenseLinks = Array.Empty<ExpenseTransaction>().AsQueryable();
 
+    [Fact]
+    public void SingleTransactionFiltersByOwnerAndValueIdInSql()
+    {
+        using var db = new MainContext("Server=localhost;Database=ModelOnly;Integrated Security=true");
+        var id = Guid.NewGuid().ToString();
+
+        var sql = db.TransactionsForUser(2)
+                    .Where(x => x.ValueId == id)
+                    .SelectWithAccount(db.ExpenseLinksForUser(2))
+                    .ToQueryString();
+
+        Assert.Contains("[a].[UserId] = @", sql);
+        Assert.Contains("[t].[ValueId] =", sql);
+        Assert.Contains("[Finance].[ExpenseTransaction]", sql);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

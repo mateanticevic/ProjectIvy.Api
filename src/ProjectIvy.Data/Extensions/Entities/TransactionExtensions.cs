@@ -1,12 +1,27 @@
 using System.Linq;
+using Microsoft.EntityFrameworkCore;
 using ProjectIvy.Data.DbContexts;
 using ProjectIvy.Model.Binding.Transaction;
 using ProjectIvy.Model.Database.Main.Finance;
+using View = ProjectIvy.Model.View.Account;
 
 namespace ProjectIvy.Data.Extensions.Entities;
 
 public static class TransactionExtensions
 {
+    public static IQueryable<Transaction> TransactionsForUser(this MainContext context, int userId)
+        => context.Accounts.WhereUser(userId).SelectMany(account => account.Transactions);
+
+    public static IQueryable<View.TransactionWithAccount> SelectWithAccount(this IQueryable<Transaction> query,
+        IQueryable<ExpenseTransaction> expenseLinks)
+        => query.Include(x => x.Account)
+                .ThenInclude(x => x.Currency)
+                .Include(x => x.LinkedTransaction)
+                .AsNoTracking()
+                .Select(x => new View.TransactionWithAccount(x,
+                    expenseLinks.Where(link => link.TransactionId == x.Id)
+                                .Select(link => link.Expense.ValueId).FirstOrDefault()));
+
     public static IQueryable<Transaction> Where(this IQueryable<Transaction> query, TransactionGetBinding binding,
         IQueryable<ExpenseTransaction> expenseLinks)
         => query.WhereCreatedInclusive(binding)
