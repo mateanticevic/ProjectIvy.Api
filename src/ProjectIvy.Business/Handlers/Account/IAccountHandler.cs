@@ -24,6 +24,8 @@ public interface IAccountHandler
 
     Task LinkTransaction(string transactionId, string linkedTransactionId);
 
+    Task UnlinkTransaction(string transactionId);
+
     Task<View.TransactionLinkResult> LinkTransactions(string accountValueId);
 
     Task ProcessHacTransactions(string accountKey, string csv);

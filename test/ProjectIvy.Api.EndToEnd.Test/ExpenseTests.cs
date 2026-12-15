@@ -471,8 +471,10 @@ public sealed class ExpenseTests(SqlServerFixture fixture) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
     }
 
-    [Fact]
-    public async Task LinkingTransactionPairPersistsBothDirectionsAndReturnsPublicIds()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task LinkingAndUnlinkingTransactionPairUpdatesBothDirectionsAndPreservesExpense(bool fromDebit)
     {
         var account = await SeedImportAccountAsync();
         var day = new DateTime(2026, 2, 12);
@@ -516,6 +518,21 @@ public sealed class ExpenseTests(SqlServerFixture fixture) : IAsyncLifetime
             Assert.Equal(credit.ValueId, items[debit.ValueId].GetProperty("linkedTransactionId").GetString());
             Assert.Equal(debit.ValueId, items[credit.ValueId].GetProperty("linkedTransactionId").GetString());
         }
+
+        var unlinkUrl = $"/transaction/{(fromDebit ? debit : credit).ValueId}/link";
+        using var unlink = await _client.DeleteAsync(unlinkUrl);
+        Assert.Equal(HttpStatusCode.NoContent, unlink.StatusCode);
+
+        using (var db = _session.OpenDatabase())
+        {
+            var links = await db.Transactions.ToDictionaryAsync(x => x.Id, x => x.LinkedTransactionId);
+            Assert.Null(links[debit.Id]);
+            Assert.Null(links[credit.Id]);
+            Assert.True(await db.ExpenseTransactions.AnyAsync(x => x.TransactionId == debit.Id && x.Expense.ValueId == expenseId));
+        }
+
+        using var retryUnlink = await _client.DeleteAsync(unlinkUrl);
+        Assert.Equal(HttpStatusCode.NoContent, retryUnlink.StatusCode);
     }
 
     private async Task<Account> SeedImportAccountAsync(decimal discountPercentage = 0m)

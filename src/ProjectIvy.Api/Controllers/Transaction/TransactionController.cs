@@ -27,4 +27,11 @@ public class TransactionController : BaseController<TransactionController>
         await _accountHandler.LinkTransaction(transactionId, linkedTransactionId);
         return NoContent();
     }
+
+    [HttpDelete("{transactionId}/link")]
+    public async Task<IActionResult> Unlink(string transactionId)
+    {
+        await _accountHandler.UnlinkTransaction(transactionId);
+        return NoContent();
+    }
 }

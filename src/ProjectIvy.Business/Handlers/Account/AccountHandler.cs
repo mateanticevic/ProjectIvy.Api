@@ -248,6 +248,32 @@ public class AccountHandler : Handler<AccountHandler>, IAccountHandler
         ClearCache();
     }
 
+    public async Task UnlinkTransaction(string transactionId)
+    {
+        if (!Guid.TryParse(transactionId, out var valueId))
+            throw new InvalidRequestException("Transaction ID must be a GUID.");
+
+        using var context = GetMainContext();
+        using var unlink = await context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        var id = valueId.ToString();
+        var transaction = await context.Transactions
+            .Include(x => x.LinkedTransaction)
+            .SingleOrDefaultAsync(x => x.ValueId == id && x.Account.UserId == UserId
+                && (x.LinkedTransactionId == null || x.LinkedTransaction.Account.UserId == UserId))
+            ?? throw new ResourceNotFoundException();
+
+        if (transaction.LinkedTransactionId is null)
+            return;
+
+        if (transaction.LinkedTransaction.LinkedTransactionId == transaction.Id)
+            transaction.LinkedTransaction.LinkedTransactionId = null;
+
+        transaction.LinkedTransactionId = null;
+        await context.SaveChangesAsync();
+        await unlink.CommitAsync();
+        ClearCache();
+    }
+
     public async Task<View.TransactionLinkResult> LinkTransactions(string accountValueId)
     {
         using var context = GetMainContext();
