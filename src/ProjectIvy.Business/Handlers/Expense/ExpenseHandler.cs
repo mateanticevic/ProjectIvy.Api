@@ -350,6 +350,20 @@ public class ExpenseHandler : Handler<ExpenseHandler>, IExpenseHandler
         ClearCache();
     }
 
+    public async Task UnlinkFile(string expenseValueId, string fileValueId)
+    {
+        using var context = GetMainContext();
+        var expenses = context.Expenses.WhereUser(UserId).Where(x => x.ValueId == expenseValueId);
+        var files = context.Files.WhereUser(UserId).Where(x => x.ValueId == fileValueId);
+
+        var deleted = await context.ExpenseFiles
+            .Where(link => expenses.Any(x => x.Id == link.ExpenseId) && files.Any(x => x.Id == link.FileId))
+            .ExecuteDeleteAsync();
+
+        if (deleted > 0)
+            ClearCache();
+    }
+
     public async Task<View.Expense> Get(string expenseId)
     {
         using var context = GetMainContext();

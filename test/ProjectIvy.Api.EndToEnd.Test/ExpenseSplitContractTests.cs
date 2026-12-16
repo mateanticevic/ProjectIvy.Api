@@ -49,6 +49,20 @@ public sealed class ExpenseSplitContractTests
     }
 
     [Fact]
+    public async Task DeleteExpenseFileUnlinksTheSpecifiedFileAndReturnsNoContent()
+    {
+        using var environment = new TestEnvironment("Server=127.0.0.1,1;Database=unused;User Id=sa;Password=Unused!123456");
+        await using var factory = new Factory();
+        factory.Handler.Setup(x => x.UnlinkFile("42", "receipt")).Returns(Task.CompletedTask);
+        using var client = Client(factory);
+
+        using var response = await client.DeleteAsync("/Expense/42/File/receipt");
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        factory.Handler.Verify(x => x.UnlinkFile("42", "receipt"), Times.Once);
+    }
+
+    [Fact]
     public async Task PostBindsOriginalAndAdditionalPartsAndReturnsValueIds()
     {
         using var environment = new TestEnvironment("Server=127.0.0.1,1;Database=unused;User Id=sa;Password=Unused!123456");

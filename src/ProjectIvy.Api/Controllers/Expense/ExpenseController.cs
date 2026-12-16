@@ -25,6 +25,13 @@ public class ExpenseController : BaseController<ExpenseController>
     public async Task Delete(string valueId)
         => await _expenseHandler.Delete(valueId);
 
+    [HttpDelete("{expenseId}/File/{fileId}")]
+    public async Task<IActionResult> DeleteExpenseFile(string expenseId, string fileId)
+    {
+        await _expenseHandler.UnlinkFile(expenseId, fileId);
+        return NoContent();
+    }
+
     [HttpGet("{expenseId}")]
     public async Task<View.Expense> Get(string expenseId)
         => await _expenseHandler.Get(expenseId);

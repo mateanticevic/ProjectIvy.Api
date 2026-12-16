@@ -35,6 +35,8 @@ public interface IExpenseHandler : IHandler
 
     Task CreateFromFile(FileBinding binding);
 
+    Task UnlinkFile(string expenseValueId, string fileValueId);
+
     Task Delete(string valueId);
 
     Task<View.Expense> Get(string expenseId);
