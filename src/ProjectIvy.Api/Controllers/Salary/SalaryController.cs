@@ -38,6 +38,16 @@ public class SalaryController : BaseController<SalaryController>
         return CreatedAtAction(nameof(Get), new { id = view.Id }, view);
     }
 
+    [HttpPost("{salaryId}/File/{fileId}")]
+    public async Task<IActionResult> PostSalaryFile(string salaryId, string fileId, [FromBody] SalaryFileBinding binding)
+    {
+        if (!ModelState.IsValid || binding == null)
+            return BadRequest(ModelState);
+
+        await _salaryHandler.AddFile(salaryId, fileId, binding);
+        return Ok();
+    }
+
     [HttpPut("{id}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Put(string id, [FromBody] SalaryBinding binding)

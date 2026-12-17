@@ -19,6 +19,24 @@ public class SalaryHandler : Handler<SalaryHandler>, ISalaryHandler
     {
     }
 
+    public async Task AddFile(string salaryValueId, string fileValueId, SalaryFileBinding binding)
+    {
+        using var context = GetMainContext();
+        int salaryId = await context.Salaries.WhereUser(UserId).GetIdAsync(salaryValueId)
+                       ?? throw new ResourceNotFoundException();
+        var file = await context.Files.WhereUser(UserId)
+                                .SingleOrDefaultAsync(x => x.ValueId == fileValueId) ?? throw new ResourceNotFoundException();
+
+        file.Name = binding.Name;
+        context.SalaryFiles.Add(new Model.Database.Main.Finance.SalaryFile
+        {
+            SalaryId = salaryId,
+            FileId = file.Id
+        });
+
+        await context.SaveChangesAsync();
+    }
+
     public async Task<View.Salary> Create(SalaryBinding binding)
     {
         using var context = GetMainContext();

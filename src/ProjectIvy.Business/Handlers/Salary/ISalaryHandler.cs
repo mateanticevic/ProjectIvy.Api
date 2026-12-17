@@ -7,6 +7,8 @@ namespace ProjectIvy.Business.Handlers.Salary;
 
 public interface ISalaryHandler : IHandler
 {
+    Task AddFile(string salaryValueId, string fileValueId, SalaryFileBinding binding);
+
     Task<View.Salary> Create(SalaryBinding binding);
 
     Task Delete(string id);

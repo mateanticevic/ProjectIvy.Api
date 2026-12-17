@@ -168,6 +168,8 @@ public class MainContext : DbContext
 
     public DbSet<Salary> Salaries { get; set; }
 
+    public DbSet<SalaryFile> SalaryFiles { get; set; }
+
     public DbSet<Stay> Stays { get; set; }
 
     public DbSet<Tag> Tags { get; set; }
@@ -217,6 +219,19 @@ public class MainContext : DbContext
                     .Property(x => x.Note)
                     .IsRequired(false)
                     .UseCollation("SQL_Latin1_General_CP1_CI_AS");
+
+        modelBuilder.Entity<SalaryFile>()
+                    .HasKey(x => new { x.SalaryId, x.FileId });
+
+        modelBuilder.Entity<SalaryFile>()
+                    .HasOne(x => x.Salary)
+                    .WithMany(x => x.SalaryFiles)
+                    .OnDelete(DeleteBehavior.NoAction);
+
+        modelBuilder.Entity<SalaryFile>()
+                    .HasOne(x => x.File)
+                    .WithMany(x => x.SalaryFiles)
+                    .OnDelete(DeleteBehavior.NoAction);
 
         modelBuilder.Entity<Account>()
                     .Property(a => a.TransactionSource)

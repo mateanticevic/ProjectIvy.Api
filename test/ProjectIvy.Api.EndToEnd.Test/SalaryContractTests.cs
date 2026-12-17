@@ -75,6 +75,30 @@ public class SalaryContractTests
     }
 
     [Fact]
+    public async Task PostSalaryFilePassesPublicIdsAndFileName()
+    {
+        var binding = new SalaryFileBinding { Name = "October payslip.pdf" };
+        var handler = new Mock<ISalaryHandler>(MockBehavior.Strict);
+        handler.Setup(x => x.AddFile("2026-10-21-1", "payslip", binding)).Returns(Task.CompletedTask);
+        var controller = new SalaryController(NullLogger<SalaryController>.Instance, handler.Object);
+
+        var result = await controller.PostSalaryFile("2026-10-21-1", "payslip", binding);
+
+        Assert.IsType<OkResult>(result);
+        handler.Verify(x => x.AddFile("2026-10-21-1", "payslip", binding), Times.Once);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void SalaryFileRequiresName(string? name)
+    {
+        var binding = new SalaryFileBinding { Name = name! };
+        Assert.False(Validator.TryValidateObject(binding, new ValidationContext(binding), new List<ValidationResult>(), true));
+    }
+
+    [Fact]
     public async Task InvalidBodyDoesNotCreateOrUpdateSalary()
     {
         var handler = new Mock<ISalaryHandler>(MockBehavior.Strict);
@@ -84,6 +108,7 @@ public class SalaryContractTests
 
         Assert.IsType<BadRequestObjectResult>((await controller.Post(binding)).Result);
         Assert.IsType<BadRequestObjectResult>(await controller.Put("2026-10-21-1", binding));
+        Assert.IsType<BadRequestObjectResult>(await controller.PostSalaryFile("2026-10-21-1", "payslip", new SalaryFileBinding()));
         handler.VerifyNoOtherCalls();
     }
 

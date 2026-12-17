@@ -43,6 +43,8 @@ public class Salary : UserEntity, IHasValueId
     [MaxLength(1000)]
     public string Note { get; set; }
 
+    public ICollection<SalaryFile> SalaryFiles { get; set; }
+
     [Column(TypeName = "decimal(12,2)")]
     public decimal Tax { get; set; }
 
