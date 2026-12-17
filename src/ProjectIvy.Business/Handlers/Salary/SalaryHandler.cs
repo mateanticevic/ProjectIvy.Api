@@ -77,6 +77,9 @@ public class SalaryHandler : Handler<SalaryHandler>, ISalaryHandler
                             .WhereUser(UserId)
                             .Include(x => x.Company)
                             .Include(x => x.Currency)
+                            .Include(x => x.SalaryFiles.Where(link => link.File.UserId == UserId))
+                                .ThenInclude(x => x.File)
+                                    .ThenInclude(x => x.FileType)
                             .Where(binding)
                             .OrderBy(binding.OrderAscending, x => x.Date)
                             .ThenBy(x => x.Id)
@@ -91,6 +94,9 @@ public class SalaryHandler : Handler<SalaryHandler>, ISalaryHandler
                                   .WhereUser(UserId)
                                   .Include(x => x.Company)
                                   .Include(x => x.Currency)
+                                  .Include(x => x.SalaryFiles.Where(link => link.File.UserId == UserId))
+                                      .ThenInclude(x => x.File)
+                                          .ThenInclude(x => x.FileType)
                                   .SingleOrDefaultAsync(x => x.ValueId == id) ?? throw new ResourceNotFoundException();
 
         return new View.Salary(entity);

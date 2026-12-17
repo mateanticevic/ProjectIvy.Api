@@ -1,3 +1,4 @@
+using System.Linq;
 using ProjectIvy.Common.Extensions;
 using DatabaseModel = ProjectIvy.Model.Database.Main.Finance;
 
@@ -11,6 +12,7 @@ public class Salary
         Currency = entity.Currency.ConvertTo(x => new Currency.Currency(x));
         Date = entity.Date;
         Deductions = entity.Deductions;
+        Files = entity.SalaryFiles?.Select(link => new SalaryFile(link.File)).ToArray() ?? [];
         Gross = entity.Gross;
         GrossTotal = entity.GrossTotal;
         Id = entity.ValueId;
@@ -29,6 +31,8 @@ public class Salary
     public DateTime Date { get; set; }
 
     public decimal? Deductions { get; set; }
+
+    public IEnumerable<SalaryFile> Files { get; set; }
 
     public decimal Gross { get; set; }
 
