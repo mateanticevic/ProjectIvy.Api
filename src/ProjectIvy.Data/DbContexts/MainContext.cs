@@ -352,6 +352,10 @@ public class MainContext : DbContext
                     .HasColumnType("datetime2(3)");
 
         modelBuilder.Entity<Expense>()
+                    .Property(x => x.ExactTime)
+                    .HasColumnType("datetime2(3)");
+
+        modelBuilder.Entity<Expense>()
                     .Property(x => x.ParentCurrencyExchangeRate)
                     .HasPrecision(22, 10);
 

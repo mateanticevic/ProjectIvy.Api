@@ -14,6 +14,7 @@ public class Expense
         Currency = x.Currency.ConvertTo(y => new Currency.Currency(y));
         Date = x.Date;
         DatePaid = x.DatePaid;
+        ExactTime = x.ExactTime;
         ExpenseType = x.ExpenseType.ConvertTo(y => new ExpenseType.ExpenseType(y));
         ExternalId = x.ExternalId;
         Files = x.ExpenseFiles?.Select(y => y.ConvertTo(p => new ExpenseFile(p)));
@@ -43,6 +44,8 @@ public class Expense
     public DateTime Date { get; set; }
 
     public DateTime DatePaid { get; set; }
+
+    public DateTime? ExactTime { get; set; }
 
     public ExpenseType.ExpenseType ExpenseType { get; set; }
 

@@ -41,7 +41,8 @@ public class ExpenseTools
     public async Task<string> AddExpense([Description("Amount of the expense")] decimal amount,
                                          [Description("Expense type id")] string typeId,
                                          [Description("Date when expense occurred, in YYYY-MM-DD format")] DateTime? date = null,
-                                         [Description("Currency id in ISO 4217 format")] string currencyId = null)
+                                         [Description("Currency id in ISO 4217 format")] string currencyId = null,
+                                         [Description("Exact date and time the expense occurred, including milliseconds if known")] DateTime? exactTime = null)
     {
         var user = await _userHandler.Get();
 
@@ -50,7 +51,8 @@ public class ExpenseTools
         {
             Amount = amount,
             CurrencyId = currencyIdFinal,
-            Date = date ?? DateTime.UtcNow.Date,
+            Date = date ?? exactTime?.Date ?? DateTime.UtcNow.Date,
+            ExactTime = exactTime,
             ExpenseTypeId = typeId,
             PaymentTypeId = "cash"
         };

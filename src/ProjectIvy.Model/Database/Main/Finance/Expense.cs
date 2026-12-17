@@ -31,6 +31,8 @@ public class Expense : UserEntity, IHasValueId, IHasCreatedModified
 
     public DateTime DatePaid { get; set; }
 
+    public DateTime? ExactTime { get; set; }
+
     public bool ExcludeFromMonthlySums { get; set; }
 
     public ICollection<ExpenseFile> ExpenseFiles { get; set; }

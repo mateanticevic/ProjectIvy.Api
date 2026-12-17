@@ -58,6 +58,7 @@ public static class ExpenseExtensions
         entity.CurrencyId = (await context.Currencies.SingleOrDefaultAsync(x => x.Code == binding.CurrencyId)).Id;
         entity.Date = binding.Date;
         entity.DatePaid = binding.DatePaid ?? entity.Date;
+        entity.ExactTime = binding.ExactTime;
         entity.ExpenseTypeId = (await context.ExpenseTypes.GetIdAsync(binding.ExpenseTypeId)).Value;
         entity.ExternalId = string.IsNullOrEmpty(binding.ExternalId) ? entity.ExternalId : binding.ExternalId;
         entity.Modified = DateTime.Now;

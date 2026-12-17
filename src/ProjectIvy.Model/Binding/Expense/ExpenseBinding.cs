@@ -14,6 +14,8 @@ public class ExpenseBinding
 
     public DateTime? DatePaid { get; set; }
 
+    public DateTime? ExactTime { get; set; }
+
     public string ExpenseTypeId { get; set; }
 
     public string ExternalId { get; set; }
